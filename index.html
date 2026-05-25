@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MT STOCK ANALYSIS</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text: #0f172a;
+    --text-soft: #334155;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --success: #10b981;
+    --success-hover: #059669;
+    --yellow: #eab308;
+    --yellow-hover: #ca8a04;
+    --warn: #f59e0b;
+    --error: #ef4444;
+    --c1: #2563eb;
+    --c2: #ec4899;
+    --c3: #10b981;
+    --c4: #f59e0b;
+    --c5: #8b5cf6;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px 56px; }
+  header { margin-bottom: 22px; }
+  .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: var(--c1); display: grid; place-items: center;
+    color: #fff; font-weight: 800; font-size: 13px;
+  }
+  .brand-name {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    letter-spacing: 0.14em; text-transform: uppercase;
+  }
+  header h1 { margin: 0 0 6px; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    margin-right: 8px; vertical-align: middle;
+    background: #eff6ff; color: var(--accent); border: 1px solid #dbeafe;
+  }
+  .badge.lib-badge.loading { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+  .badge.lib-badge.ready   { background: #f0fdf4; color: var(--success-hover); border-color: #bbf7d0; }
+  .badge.lib-badge.failed  { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+  .upload-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px; margin: 22px 0 16px;
+  }
+  .upload-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 14px 14px;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+    position: relative; overflow: hidden;
+  }
+  .upload-card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--card-color, var(--accent));
+  }
+  .upload-card:hover { border-color: var(--border-strong); box-shadow: 0 4px 12px rgba(15,23,42,.07); transform: translateY(-1px); }
+  .upload-card.loaded { border-color: var(--success); background: #f0fdf4; }
+  .upload-card.error  { border-color: var(--error); background: #fef2f2; }
+  .upload-card.skipped { background: #fef2f2; border-color: #fca5a5; opacity: .88; }
+  .upload-card.skipped::before { background: var(--error); }
+  .card-head { display: flex; align-items: center; gap: 8px; margin: 4px 0 4px; }
+  .card-num {
+    width: 22px; height: 22px; flex-shrink: 0;
+    border-radius: 6px; display: grid; place-items: center;
+    background: var(--card-color, var(--accent));
+    color: #fff; font-size: 11px; font-weight: 800;
+  }
+  .upload-card h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--text); }
+  .upload-card p { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+  .file-input-wrap { position: relative; width: 100%; }
+  input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .upload-card.skipped .file-input-wrap input[type="file"] { display: none; pointer-events: none; }
+  .upload-card.skipped .file-button { opacity: .5; cursor: not-allowed; }
+  .file-button {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; background: var(--surface-2);
+    border: 1px dashed var(--border-strong); border-radius: 8px;
+    font-size: 12px; color: var(--muted); cursor: pointer;
+    transition: background .14s, border-color .14s;
+  }
+  .file-button:hover { background: #f1f5f9; border-color: var(--card-color, var(--accent)); }
+  .file-button .name {
+    color: var(--text-soft); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    max-width: 70%; font-weight: 500;
+  }
+  .file-button .cta { color: var(--card-color, var(--accent)); font-weight: 700; }
+  .skip-btn {
+    display: block; width: 100%; margin-top: 8px;
+    padding: 7px 10px; border: 1px solid var(--border-strong);
+    background: #ffffff; color: var(--text-soft);
+    border-radius: 7px; font-size: 11px; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.02em;
+    transition: background .14s, color .14s, border-color .14s;
+  }
+  .skip-btn:hover { background: var(--surface-2); }
+  .skip-btn.active { background: var(--error); color: #ffffff; border-color: var(--error); }
+  .actions {
+    display: flex; gap: 10px; align-items: center;
+    margin: 8px 0; flex-wrap: wrap;
+  }
+  button.primary {
+    background: var(--accent); color: white; border: none;
+    padding: 12px 22px; border-radius: 9px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: background .12s, box-shadow .14s;
+    box-shadow: 0 2px 6px rgba(37,99,235,.18);
+  }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  button.primary:disabled {
+    background: #e5e7eb; color: #9ca3af; cursor: not-allowed; box-shadow: none;
+  }
+  a.dl-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 11px 18px; border-radius: 9px;
+    font-size: 13px; font-weight: 700; text-decoration: none;
+    transition: filter .12s, box-shadow .14s;
+  }
+  a.dl-btn.yellow { background: var(--yellow); box-shadow: 0 2px 6px rgba(234,179,8,.30); color: #1f2937; }
+  a.dl-btn.yellow:hover { background: var(--yellow-hover); color: #ffffff; }
+  a.dl-btn.green { background: var(--success); box-shadow: 0 2px 6px rgba(16,185,129,.24); color: #ffffff; }
+  a.dl-btn.green:hover { background: var(--success-hover); }
+  .log {
+    margin-top: 14px; background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+    font-size: 12px; color: var(--text-soft);
+    min-height: 80px; max-height: 280px; overflow-y: auto;
+    white-space: pre-wrap; line-height: 1.55;
+  }
+  .log .line-info { color: var(--text-soft); }
+  .log .line-ok   { color: var(--success-hover); font-weight: 600; }
+  .log .line-warn { color: #b45309; font-weight: 600; }
+  .log .line-err  { color: #b91c1c; font-weight: 600; }
+  .progress {
+    height: 4px; background: var(--surface-2); border-radius: 2px;
+    overflow: hidden; margin: 8px 0 0; display: none;
+  }
+  .progress.show { display: block; }
+  .progress > div { height: 100%; background: var(--accent); width: 0%; transition: width .25s ease; }
+  footer {
+    margin-top: 18px; font-size: 11px; color: var(--muted);
+    text-align: center; letter-spacing: 0.04em;
+  }
+  .upload-card[data-key="pal"]    { --card-color: var(--c1); }
+  .upload-card[data-key="master"] { --card-color: var(--c2); }
+  .upload-card[data-key="inv"]    { --card-color: var(--c3); }
+  .upload-card[data-key="disp"]   { --card-color: var(--c4); }
+  .upload-card[data-key="fc"]     { --card-color: var(--c5); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand-row">
+      <div class="brand-mark">MT</div>
+      <span class="brand-name">Modern Trade · North Zone</span>
+    </div>
+    <h1>MT STOCK ANALYSIS</h1>
+    <p style="margin:0;font-size:13px;color:var(--text-soft)">
+      <span class="badge">North Zone</span>
+      <span class="badge lib-badge" id="lib-status">Loading engine…</span>
+    </p>
+  </header>
+
+  <div class="upload-grid">
+    <div class="upload-card" data-key="pal">
+      <div class="card-head"><span class="card-num">1</span><h3>PO Sales (PAL DUMP)</h3></div>
+      <p>e.g. <i>PAL DUMP 16-04-2026.xlsx</i></p>
+      <div class="file-input-wrap">
+        <input type="file" accept=".xlsx,.xls" data-key="pal" />
+        <div class="file-button"><span class="name">Choose .xlsx file…</span><span class="cta">Browse</span></div>
+      </div>
+    </div>
+
+    <div class="upload-card" data-key="master">
+      <div class="card-head"><span class="card-num">2</span><h3>Master Reference</h3></div>
+      <p>NON FOOD &amp; FOOD MASTER.xlsx</p>
+      <div class="file-input-wrap">
+        <input type="file" accept=".xlsx,.xls" data-key="master" />
+        <div class="file-button"><span class="name">Choose .xlsx file…</span><span class="cta">Browse</span></div>
+      </div>
+    </div>
+
+    <div class="upload-card" data-key="inv">
+      <div class="card-head"><span class="card-num">3</span><h3>Inventory (PAL IB)</h3></div>
+      <p>e.g. <i>16-04-2026 PAL IB.xlsx</i></p>
+      <div class="file-input-wrap">
+        <input type="file" accept=".xlsx,.xls" data-key="inv" />
+        <div class="file-button"><span class="name">Choose .xlsx file…</span><span class="cta">Browse</span></div>
+      </div>
+    </div>
+
+    <div class="upload-card" data-key="disp">
+      <div class="card-head"><span class="card-num">4</span><h3>Dispatch Report</h3></div>
+      <p>e.g. <i>DISPATCHED REPORT 16-04-2026 OF NORTH.xlsx</i></p>
+      <div class="file-input-wrap">
+        <input type="file" accept=".xlsx,.xls" data-key="disp" />
+        <div class="file-button"><span class="name">Choose .xlsx file…</span><span class="cta">Browse</span></div>
+      </div>
+      <button class="skip-btn" id="skip-disp" type="button">Dispatch file not available</button>
+    </div>
+
+    <div class="upload-card" data-key="fc">
+      <div class="card-head"><span class="card-num">5</span><h3>Forecast Report</h3></div>
+      <p>e.g. <i>FORECAST ACCURACY REPORT OF NORTH.xlsx</i></p>
+      <div class="file-input-wrap">
+        <input type="file" accept=".xlsx,.xls" data-key="fc" />
+        <div class="file-button"><span class="name">Choose .xlsx file…</span><span class="cta">Browse</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="submit-btn" disabled>Generate Master Excel</button>
+    <a class="dl-btn yellow" id="dl-master" style="display:none">⬇ Download Master Analysis</a>
+    <a class="dl-btn green"  id="dl-pal"    style="display:none">⬇ Clean PAL DUMP</a>
+    <a class="dl-btn green"  id="dl-inv"    style="display:none">⬇ Clean PAL IB</a>
+    <a class="dl-btn green"  id="dl-disp"   style="display:none">⬇ Clean Dispatch</a>
+    <a class="dl-btn green"  id="dl-fc"     style="display:none">⬇ Clean Forecast</a>
+  </div>
+  <div class="progress" id="progress"><div></div></div>
+</div>
+
+<script>
+/* ============================================================
+   xlsx-js-style multi-CDN loader (supports cell-style writes)
+   ============================================================ */
+(function () {
+  var CDNS = [
+    "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js",
+    "https://unpkg.com/xlsx-js-style@1.2.0/dist/xlsx.bundle.js",
+    "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
+    "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
+  ];
+  function tryLoad(i) {
+    if (i >= CDNS.length) {
+      window.__XLSX_LOAD_FAILED = true;
+      window.dispatchEvent(new Event("xlsx-failed"));
+      return;
+    }
+    var s = document.createElement("script");
+    s.src = CDNS[i]; s.async = false;
+    s.onload = function () {
+      if (typeof XLSX !== "undefined") {
+        window.__XLSX_READY = true;
+        window.__XLSX_HAS_STYLE = i < 2;
+        window.dispatchEvent(new Event("xlsx-ready"));
+      } else { tryLoad(i + 1); }
+    };
+    s.onerror = function () { tryLoad(i + 1); };
+    document.head.appendChild(s);
+  }
+  tryLoad(0);
+})();
+</script>
+
+<script>
+"use strict";
+
+/* ============================================================
+   CONFIG
+   Layout: NO empty column A. Data starts at column A.
+   Rows: NO CLD label row and NO source label row.
+   Row 1 = SUBTOTAL band
+   Row 2 = Group headers (with merges)
+   Row 3 = Column headers
+   Row 4+ = data
+   ============================================================ */
+const NORTH_STATES = ["HARYANA", "PUNJAB", "RAJASTHAN", "UP"];
+const PARENT_CUSTOMERS = ["ABRL","APOLLO","D-MART","MAX","METRO C&C","RIL VF","SPENCERS","STANDALONE","TRENT","VMM","LOTS"];
+const DISPATCH_STATUSES = ["TRANSFER","INVOICE IN PROCESSING","GRN PENDING","UNLOADING","UNLOADING PENDING","IN TRANSIT"];
+const VALID_RANGES = ["70 TO 75 %", "75 TO 90 %", "ABOVE 90 %"];
+
+/* Column letter → 1-indexed */
+function colA1(n) { let s=""; while(n>0){ let m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26);} return s; }
+
+/* Column layout — A starts at 1. Layout change vs previous version:
+   • TOTAL STOCK RECEIVED AGAINST PROJ column REMOVED.
+   • 3 plan columns (Plan 1, Plan 2, Plan Total) + IN VALUE added at the end. */
+const COLS = {
+  A:1,  B:2,  C:3,  D:4,  E:5,  F:6,  G:7,  H:8,  I:9,  J:10, K:11, L:12,
+  // PAL block
+  M:13, N:14, O:15, P:16,
+  // SO UPLOADED — 11 brands Q..AA, total AB, val AC
+  Q:17, R:18, S:19, T:20, U:21, V:22, W:23, X:24, Y:25, Z:26, AA:27, AB:28, AC:29,
+  // SO NOT UPLOADED — 11 brands AD..AN, total AO, val AP
+  AD:30, AE:31, AF:32, AG:33, AH:34, AI:35, AJ:36, AK:37, AL:38, AM:39, AN:40, AO:41, AP:42,
+  // Total Open PO + Val
+  AQ:43, AR:44,
+  // Inventory + 6 dispatch buckets
+  AS:45, AT:46, AU:47, AV:48, AW:49, AX:50, AY:51,
+  // Total Inventory band (TOTAL CLD + VALUE only)
+  AZ:52, BA:53,
+  // Net stock after open PO
+  BB:54,
+  // Drop columns: WILL BE DROP(2) + TILL DATE DROP(2) + TOTAL MONTH DROP(2)
+  BC:55, BD:56, BE:57, BF:58, BG:59, BH:60,
+  // Inventory days
+  BI:61, BJ:62,
+  // 3 plan columns + IN VALUE + ADDITIONAL REQ.
+  BK:63, BL:64, BM:65, BN:66, BO:67
+};
+const SO_UPLOADED_COLS    = ["Q","R","S","T","U","V","W","X","Y","Z","AA"];
+const SO_NOT_UPLOADED_COLS= ["AD","AE","AF","AG","AH","AI","AJ","AK","AL","AM","AN"];
+const DISPATCH_COLS       = ["AT","AU","AV","AW","AX","AY"];
+
+/* Letter helpers based on COLS */
+const LETTER = {};
+Object.entries(COLS).forEach(([k,v]) => { LETTER[v] = k; });
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const files = { pal: null, master: null, inv: null, disp: null, fc: null };
+const required = ["pal","master","inv","fc"];
+let dispSkipped = false;
+
+const logEl = null;
+const submitBtn = document.getElementById("submit-btn");
+const dlMaster  = document.getElementById("dl-master");
+const dlPal     = document.getElementById("dl-pal");
+const dlInv     = document.getElementById("dl-inv");
+const dlDisp    = document.getElementById("dl-disp");
+const dlFc      = document.getElementById("dl-fc");
+const progressEl= document.getElementById("progress");
+const progressBar = progressEl.querySelector("div");
+const skipDispBtn = document.getElementById("skip-disp");
+const dispCard  = document.querySelector('.upload-card[data-key="disp"]');
+const dispInput = document.querySelector('input[type="file"][data-key="disp"]');
+
+function log(msg, cls = "line-info") { /* UI log box removed per user request — silent. */ }
+function setProgress(pct) { progressEl.classList.add("show"); progressBar.style.width = Math.min(100, Math.max(0, pct))+"%"; }
+function hideProgress() { progressEl.classList.remove("show"); }
+
+document.querySelectorAll('input[type="file"]').forEach(input => {
+  input.addEventListener("change", (e) => {
+    const key = input.dataset.key; const file = e.target.files[0];
+    if (!file) return; files[key] = file;
+    const card = document.querySelector(`.upload-card[data-key="${key}"]`);
+    card.classList.remove("error"); card.classList.add("loaded");
+    card.querySelector(".file-button .name").textContent = file.name;
+    checkSubmit();
+  });
+});
+
+skipDispBtn.addEventListener("click", () => {
+  dispSkipped = !dispSkipped;
+  if (dispSkipped) {
+    skipDispBtn.classList.add("active");
+    skipDispBtn.textContent = "Dispatch SKIPPED — values will be 0";
+    dispCard.classList.add("skipped"); dispCard.classList.remove("loaded");
+    files.disp = null; dispInput.value = "";
+    dispCard.querySelector(".file-button .name").textContent = "Disabled — skipped";
+  } else {
+    skipDispBtn.classList.remove("active");
+    skipDispBtn.textContent = "Dispatch file not available";
+    dispCard.classList.remove("skipped");
+    dispCard.querySelector(".file-button .name").textContent = "Choose .xlsx file…";
+  }
+  checkSubmit();
+});
+
+function checkSubmit() {
+  const baseReady = required.every(k => files[k]);
+  const dispReady = dispSkipped || files.disp != null;
+  submitBtn.disabled = !(baseReady && dispReady && window.__XLSX_READY === true);
+}
+
+const libStatusEl = document.getElementById("lib-status");
+function setLibStatus(state, text) {
+  libStatusEl.classList.remove("loading","ready","failed"); libStatusEl.classList.add(state); libStatusEl.textContent = text;
+}
+if (window.__XLSX_READY) { setLibStatus("ready","Engine ready"); checkSubmit(); }
+else if (window.__XLSX_LOAD_FAILED) { setLibStatus("failed","Engine load failed"); }
+else { setLibStatus("loading","Loading engine…"); }
+window.addEventListener("xlsx-ready",  () => { setLibStatus("ready","Engine ready"); checkSubmit(); });
+window.addEventListener("xlsx-failed", () => {
+  setLibStatus("failed","Engine load failed");
+  console.error("Could not load Excel engine. Your network may be blocking CDNs.");
+});
+
+submitBtn.addEventListener("click", async () => {
+  if (typeof XLSX === "undefined") { alert("Excel engine not loaded yet. Wait for the 'Engine ready' badge."); return; }
+  submitBtn.disabled = true;
+  dlMaster.style.display = "none"; dlPal.style.display = "none"; dlInv.style.display = "none"; dlDisp.style.display = "none"; dlFc.style.display = "none";
+  setProgress(0);
+  try { await run(); }
+  catch (err) { alert("ERROR: " + (err.message || err)); console.error(err); }
+  finally { submitBtn.disabled = false; hideProgress(); }
+});
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function readWorkbook(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try { resolve(XLSX.read(new Uint8Array(e.target.result), { type: "array", cellDates: true })); }
+      catch (err) { reject(err); }
+    };
+    reader.onerror = () => reject(new Error("Could not read " + file.name));
+    reader.readAsArrayBuffer(file);
+  });
+}
+function sheetRowsObj(ws) { return XLSX.utils.sheet_to_json(ws, { defval: null, raw: true }); }
+function sheetRowsArr(ws) { return XLSX.utils.sheet_to_json(ws, { defval: null, raw: true, header: 1 }); }
+
+function normState(s) {
+  if (!s) return "";
+  const u = String(s).trim().toUpperCase();
+  if (u === "UTTAR PRADESH" || u === "U.P." || u === "UP" || u === "UTTARPRADESH") return "UP";
+  return u;
+}
+function isNorth(s) { return NORTH_STATES.includes(normState(s)); }
+function num(v) {
+  if (v == null || v === "") return 0;
+  if (typeof v === "number") return isFinite(v) ? v : 0;
+  const n = Number(String(v).replace(/,/g,"").trim());
+  return isFinite(n) ? n : 0;
+}
+function extractPBB(code) {
+  if (code == null || code === "") return null;
+  const s = String(code).trim();
+  if (/^400314(\b|[-_/])/i.test(s) || s === "400314") return 4000314;
+  const m = s.match(/^(\d+)/);
+  if (!m) return null;
+  let digits = m[1];
+  if (digits.length > 7) digits = digits.slice(0, 7);
+  return Number(digits);
+}
+function monthShort(d) {
+  const m = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][d.getMonth()];
+  const y = String(d.getFullYear()).slice(-2);
+  return `${m}'${y}`;
+}
+function fmtDate(d) {
+  if (!d) return "";
+  return `${String(d.getDate()).padStart(2,"0")}-${String(d.getMonth()+1).padStart(2,"0")}-${d.getFullYear()}`;
+}
+function parseDateText(v) {
+  if (!v) return null;
+  if (v instanceof Date) return v;
+  let s = String(v).trim();
+  if (s.indexOf(";") >= 0) {
+    const parts = s.split(";").map(p => p.trim()).filter(Boolean);
+    let max = null;
+    for (const p of parts) {
+      const d = parseDateText(p);
+      if (d && (!max || d > max)) max = d;
+    }
+    return max;
+  }
+  let m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);
+  if (m) {
+    let dd = +m[1], mo = +m[2], yy = +m[3];
+    if (yy < 100) yy = 2000 + yy;
+    const d = new Date(yy, mo-1, dd);
+    if (!isNaN(d)) return d;
+  }
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+/* Parent customer matching: longest-key contains-match */
+/* Normalize company-suffix abbreviation variants so "AIRPLAZA RETAIL HOLDINGS PRIVATE LIMITED",
+   "AIRPLAZA RETAIL HOLDINGS PRIVATE LTD", "AIRPLAZA RETAIL HOLDINGS PVT LTD" all collapse to
+   the same canonical string. Also strips bracketed location suffixes that don't affect identity. */
+function canonicalizeCustomerName(name) {
+  if (!name) return "";
+  let s = String(name).trim().toUpperCase();
+  // Remove bracketed/parenthetical content: (DC-VIJAYWADA (2)), (Jaipur), [HUB], { ... }
+  s = s.replace(/\([^)]*\)/g, " ");
+  s = s.replace(/\[[^\]]*\]/g, " ");
+  s = s.replace(/\{[^}]*\}/g, " ");
+  // Remove dots in abbreviations: "PVT." → "PVT", "LTD." → "LTD"
+  s = s.replace(/\./g, " ");
+  // Canonicalize company-form suffix abbreviations (whole-word replacements)
+  s = s.replace(/\bPRIVATE\s+LIMITED\b/g, "PVT LTD");
+  s = s.replace(/\bPRIVATE\s+LTD\b/g,     "PVT LTD");
+  s = s.replace(/\bPVT\s+LIMITED\b/g,     "PVT LTD");
+  s = s.replace(/\bLIMITED\b/g,           "LTD");
+  // Also handle PUB LTD, COMPANY → CO, etc. — minimal set, extend as needed
+  s = s.replace(/\bCOMPANY\b/g, "CO");
+  // Collapse whitespace
+  s = s.replace(/\s+/g, " ").trim();
+  return s;
+}
+
+function buildParentMatcher(parentMap) {
+  // Canonicalize both sides so suffix variants match
+  const arr = Array.from(parentMap.entries()).map(([k, v]) => [
+    canonicalizeCustomerName(k), String(v).trim().toUpperCase()
+  ]).filter(([k]) => k.length > 0);
+  arr.sort((a, b) => b[0].length - a[0].length);
+  return function (customerName) {
+    if (!customerName) return null;
+    const u = canonicalizeCustomerName(customerName);
+    if (!u) return null;
+    for (const [k, v] of arr) { if (k === u) return v; }
+    for (const [k, v] of arr) { if (k && u.indexOf(k) >= 0) return v; }
+    return null;
+  };
+}
+
+/* ============================================================
+   STEP 1 — Reference workbook
+   ============================================================ */
+function parseMaster(wb) {
+  const oldNewMap = new Map();
+  const parentMap = new Map();
+  const reliMap = new Map();
+  const dmartMap = new Map();
+
+  const fa = wb.SheetNames.find(n => /old.*new.*pbb/i.test(n));
+  if (fa) {
+    const rows = sheetRowsArr(wb.Sheets[fa]);
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i]; if (!r) continue;
+      const oldP = extractPBB(r[0]); const newP = extractPBB(r[1]);
+      if (oldP && newP) oldNewMap.set(oldP, newP);
+    }
+  }
+  const fb = wb.SheetNames.find(n => /parent.*customer.*tag/i.test(n));
+  if (fb) {
+    const rows = sheetRowsArr(wb.Sheets[fb]);
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i]; if (!r) continue;
+      const cur = r[0], upd = r[1];
+      if (cur == null || upd == null) continue;
+      if (String(cur).toUpperCase().includes("CURRENT")) continue;
+      const k = String(cur).trim().toUpperCase();
+      const v = String(upd).trim();
+      if (k && v && !v.toLowerCase().includes("updated")) parentMap.set(k, v);
+    }
+  }
+  const fc_ = wb.SheetNames.find(n => /reliance/i.test(n));
+  if (fc_) {
+    const rows = sheetRowsArr(wb.Sheets[fc_]);
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i]; if (!r) continue;
+      // Sheet structure: col 0 = PBB ITEM CODE, col 1 = TAG (DAIRY/HPC/etc.)
+      const pbb = extractPBB(r[0]);
+      if (pbb != null && r[1] != null) reliMap.set(pbb, String(r[1]).trim());
+    }
+  }
+  const fd = wb.SheetNames.find(n => /dmart|d.?mart/i.test(n));
+  if (fd) {
+    const rows = sheetRowsArr(wb.Sheets[fd]);
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i]; if (!r) continue;
+      // Sheet structure: col 0 = PBB ITEM CODE, col 1 = TAG (DC/DSD)
+      const pbb = extractPBB(r[0]);
+      if (pbb != null && r[1] != null) dmartMap.set(pbb, String(r[1]).trim());
+    }
+  }
+
+  log(`  · Old→New PBB: ${oldNewMap.size} · Parent: ${parentMap.size} · Reliance: ${reliMap.size} · D-Mart: ${dmartMap.size}`, "line-info");
+  return { oldNewMap, parentMap, reliMap, dmartMap, parentMatcher: buildParentMatcher(parentMap) };
+}
+
+/* ============================================================
+   STEP 2 — Clean PAL DUMP
+   ============================================================ */
+function cleanPalDump(wb, ref) {
+  const ws = wb.Sheets[wb.SheetNames.find(n => /main.*data/i.test(n)) || wb.SheetNames[0]];
+  const rows = sheetRowsObj(ws);
+  const out = [];
+  for (const r of rows) {
+    r["Branch"] = normState(r["Branch"]);
+    if (!isNorth(r["Branch"])) continue;
+    let pbb = extractPBB(r["NAV Item No"] || r["Article Code"] || r["Item Code"]);
+    if (pbb == null) continue;
+    if (ref.oldNewMap.has(pbb)) pbb = ref.oldNewMap.get(pbb);
+    r["PBB Code"] = pbb;
+
+    // Try matching by Customer Name first, then fall back to the file's Parent Customer Name
+    // (covers cases where the customer name doesn't contain the parent string but the file already
+    // has a Parent Customer Name like "AIRPLAZA RETAIL HOLDINGS PRIVATE LIMITED" needing canonicalization).
+    let matched = ref.parentMatcher(r["Customer Name"]);
+    if (!matched) matched = ref.parentMatcher(r["Parent Customer Name"]);
+    if (matched) r["Parent Customer Name"] = matched;
+    else if (r["Parent Customer Name"]) r["Parent Customer Name"] = String(r["Parent Customer Name"]).trim();
+
+    const isRIL = (r["Parent Customer Name"] || "").toUpperCase() === "RIL VF";
+    const isDM  = (r["Parent Customer Name"] || "").toUpperCase() === "D-MART";
+    if (isRIL && ref.reliMap.has(pbb))  r["Reliance Tag"] = ref.reliMap.get(pbb);
+    if (isDM  && ref.dmartMap.has(pbb)) r["DMart Tag"]    = ref.dmartMap.get(pbb);
+
+    const ps = num(r["Pack Size"]);
+    if (ps > 0) {
+      r["SO CLD"] = num(r["SO Qty"]) / ps;
+      r["Invoice CLD"] = num(r["Invoice Quantity"]) / ps;
+      r["Drop CLD"] = (String(r["SO Status"]||"").toUpperCase() === "RELEASED")
+        ? r["SO CLD"] - r["Invoice CLD"] : 0;
+    } else { r["SO CLD"]=0; r["Invoice CLD"]=0; r["Drop CLD"]=0; }
+
+    r["Invoice Date Parsed"] = parseDateText(r["Invoice Date"]);
+    r["Order Date Parsed"]   = parseDateText(r["Order Date"]);
+    out.push(r);
+  }
+  return out;
+}
+
+/* ============================================================
+   STEP 3 — Clean Inventory
+   ============================================================ */
+function cleanInventory(wb, ref) {
+  const ws = wb.Sheets["PAL"] || wb.Sheets[wb.SheetNames[0]];
+  const rows = sheetRowsObj(ws);
+  const out = [];
+  for (const r of rows) {
+    r["Branch"] = normState(r["Branch"]);
+    if (!isNorth(r["Branch"])) continue;
+    const rng = String(r["RANGE"] || r["Range"] || "").trim().toUpperCase();
+    if (!VALID_RANGES.some(x => rng === x.trim())) continue;
+    let pbb = extractPBB(r["NAV Item No"] || r["Article Code"] || r["Item Code"]);
+    if (pbb == null) continue;
+    if (ref.oldNewMap.has(pbb)) pbb = ref.oldNewMap.get(pbb);
+    r["PBB Code"] = pbb;
+    const ps = num(r["Pack Size"]);
+    r["Inventory CLD"] = ps > 0 ? num(r["Actual Balance"]) / ps : 0;
+    out.push(r);
+  }
+  return out;
+}
+
+/* ============================================================
+   STEP 4 — Clean Dispatch (with Old→New PBB merge)
+   ============================================================ */
+function cleanDispatch(wb, ref) {
+  // Find the data sheet
+  const ws = wb.Sheets[wb.SheetNames.find(n => /main.*data/i.test(n)) || wb.SheetNames[0]];
+  if (!ws) {
+    window.__DISPATCH_DIAG = "ERROR: No sheet found in dispatch workbook.";
+    console.error(window.__DISPATCH_DIAG);
+    return [];
+  }
+  // Robust header detection: scan first 5 rows for one containing "FINAL STATUS"
+  const allRows = sheetRowsArr(ws);
+  let headerRowIdx = -1, headers = null;
+  for (let i = 0; i < Math.min(5, allRows.length); i++) {
+    const row = allRows[i] || [];
+    const upper = row.map(v => String(v == null ? "" : v).trim().toUpperCase());
+    if (upper.includes("FINAL STATUS") || upper.includes("FINALSTATUS")) {
+      headerRowIdx = i;
+      headers = row.map(v => String(v == null ? "" : v).trim());
+      break;
+    }
+  }
+  if (headerRowIdx < 0) {
+    window.__DISPATCH_DIAG = `ERROR: Could not find header row containing "FINAL STATUS" in dispatch sheet "${ws['!ref']}". First row was: ${JSON.stringify(allRows[0])}`;
+    console.error(window.__DISPATCH_DIAG);
+    return [];
+  }
+  const idxOf = (label) => headers.findIndex(h => h.toUpperCase() === label.toUpperCase());
+  const idxOfC = (label) => headers.findIndex(h => h.toUpperCase().includes(label.toUpperCase()));
+  const iState = idxOfC("STATE");
+  const iPBB   = idxOf("PBB CODE") >= 0 ? idxOf("PBB CODE") : (idxOf("PBB Code") >= 0 ? idxOf("PBB Code") : idxOfC("PBB"));
+  const iCld   = idxOf("DISPATCH CLD");
+  const iPcs   = idxOf("DISPATCH PCS") >= 0 ? idxOf("DISPATCH PCS") : idxOfC("PCS");
+  const iPS    = idxOfC("PACK SIZE");
+  const iFS    = idxOf("FINAL STATUS");
+  const iNAV   = idxOf("NAV Item No");
+
+  const dataRows = allRows.slice(headerRowIdx + 1);
+  const out = [];
+  let totalRows = 0, unloadedSkipped = 0, kept = 0, blankRows = 0, nullPbb = 0;
+  let firstKeptSamples = [];
+
+  for (const arr of dataRows) {
+    if (!arr || arr.every(v => v == null || v === "")) { blankRows++; continue; }
+    totalRows++;
+    const fsRaw = iFS >= 0 ? arr[iFS] : null;
+    const fs = String(fsRaw == null ? "" : fsRaw).trim().toUpperCase();
+    if (fs === "UNLOADED") { unloadedSkipped++; continue; }
+
+    // Build an object preserving original headers
+    const r = {};
+    headers.forEach((h, i) => { if (h) r[h] = arr[i]; });
+
+    if (fs) r["FINAL STATUS"] = fs;
+    if (iState >= 0 && arr[iState] != null) r["STATE"] = normState(arr[iState]);
+
+    // PBB extraction
+    const pbbInput = iPBB >= 0 ? arr[iPBB] : (iNAV >= 0 ? arr[iNAV] : null);
+    let pbb = extractPBB(pbbInput);
+    if (pbb != null) {
+      if (ref.oldNewMap.has(pbb)) pbb = ref.oldNewMap.get(pbb);
+      r["PBB Code"] = pbb;
+      r["PBB CODE"] = pbb;
+    } else {
+      nullPbb++;
+    }
+
+    // DISPATCH CLD
+    const existing = iCld >= 0 ? arr[iCld] : null;
+    if (existing != null && existing !== "" && !(typeof existing === "string" && existing.startsWith("="))) {
+      r["DISPATCH CLD"] = num(existing);
+    } else {
+      const ps = iPS >= 0 ? num(arr[iPS]) : 0;
+      const qty = iPcs >= 0 ? num(arr[iPcs]) : 0;
+      r["DISPATCH CLD"] = ps > 0 ? qty / ps : 0;
+    }
+
+    kept++;
+    if (firstKeptSamples.length < 5) {
+      firstKeptSamples.push({ STATE: r["STATE"], PBB: r["PBB Code"], STATUS: r["FINAL STATUS"], CLD: r["DISPATCH CLD"] });
+    }
+    out.push(r);
+  }
+
+  const diag = `Dispatch: total=${totalRows} | UNLOADED-skipped=${unloadedSkipped} | kept=${kept} | blank=${blankRows} | nullPBB=${nullPbb} | sheet="${ws['!ref']}" | headerRow=${headerRowIdx+1}`;
+  window.__DISPATCH_DIAG = diag + " | first kept: " + JSON.stringify(firstKeptSamples);
+  console.log("[Dispatch clean]", diag);
+  console.log("[Dispatch clean] First kept samples:", firstKeptSamples);
+  return out;
+}
+
+/* ============================================================
+   STEP 5 — Read Forecast (TOTAL OPEN PO STOCK)
+   ============================================================ */
+function readForecast(wb, ref) {
+  const sheetName = wb.SheetNames.find(n => /total.*open.*po.*stock/i.test(n));
+  if (!sheetName) throw new Error("Forecast: 'TOTAL OPEN PO STOCK' sheet not found.");
+  const ws = wb.Sheets[sheetName];
+  const all = sheetRowsArr(ws);
+  const groupRow  = (all[1] || []).map(h => String(h || "").trim());     // band labels (DISPATCH PENDING etc.)
+  const headers   = (all[2] || []).map(h => String(h || "").trim());     // column labels
+  const dataRows  = all.slice(3).filter(r => r && r.some(x => x != null && x !== ""));
+
+  const idxOf = (label) => headers.findIndex(h => h.toUpperCase() === label.toUpperCase());
+  const idxOfC = (label) => headers.findIndex(h => h.toUpperCase().includes(label.toUpperCase()));
+  const idxZone = idxOfC("ZONE");
+  const idxState= idxOfC("STATE");
+  const idxPBB  = idxOf("PBB CODE") >= 0 ? idxOf("PBB CODE") : idxOfC("PBB");
+  const idxArt  = idxOfC("ARTICLE");
+  const idxBrand= idxOfC("BRAND");
+  const idxDiv  = idxOfC("DIVISION");
+  const idxUC   = idxOfC("UNIT COST");
+  const idxPS   = idxOfC("PACK SIZE");
+  const idxCP   = idxOf("CP") >= 0 ? idxOf("CP") : idxOfC("CP");
+  const idxProj = idxOfC("PROJECTION");
+
+  /* --- Locate DISPATCH PENDING group columns ---
+     The group label sits in the merged row above the headers. Find its start, then walk right
+     until the next non-empty group label (next band) or the end. */
+  let dispGroupStart = -1, dispGroupEnd = -1;
+  for (let i = 0; i < groupRow.length; i++) {
+    if (/DISPATCH\s*PENDING/i.test(groupRow[i])) { dispGroupStart = i; break; }
+  }
+  if (dispGroupStart >= 0) {
+    dispGroupEnd = groupRow.length - 1;
+    for (let i = dispGroupStart + 1; i < groupRow.length; i++) {
+      if (groupRow[i] && !/DISPATCH\s*PENDING/i.test(groupRow[i])) { dispGroupEnd = i - 1; break; }
+    }
+  }
+
+  /* --- Plan column detection ---
+     Priority:
+       1. Explicit `1ST PLAN` and `2ND PLAN` headers (preferred).
+       2. Inside DISPATCH PENDING group: any plan-like column (CLD / IN CLD / PLAN / ORDER).
+          The first such column → Plan 1; the second → Plan 2.
+     IN VALUE / VALUE / DROP / REMARKS columns are skipped. */
+  let idx1st = headers.findIndex(h => /1ST\s*PLAN/i.test(h));
+  let idx2nd = headers.findIndex(h => /2ND\s*PLAN/i.test(h));
+  const idxTot = headers.findIndex(h => /^\s*TOTAL\s*$/i.test(h) || /TOTAL\s*PLAN/i.test(h));
+
+  if ((idx1st < 0 || idx2nd < 0) && dispGroupStart >= 0) {
+    const PLAN_LIKE  = /^(.*PLAN.*|.*\bCLD\b.*|ORDER)$/i;
+    const SKIP_VALUE = /VALUE|DROP|REMARKS|TOTAL/i;
+    const candidates = [];
+    for (let i = dispGroupStart; i <= dispGroupEnd; i++) {
+      // Skip indices we've already locked onto explicit plan labels
+      if (i === idx1st || i === idx2nd) continue;
+      const h = headers[i] || "";
+      if (!h) continue;
+      if (SKIP_VALUE.test(h)) continue;
+      if (PLAN_LIKE.test(h)) candidates.push(i);
+    }
+    // Special case: only `2ND PLAN` was found by exact match and no other plan-like cols
+    // (the new file format: just `2ND PLAN` under DISPATCH PENDING, no `1ST PLAN`).
+    // → treat that single column as Plan 1, leave Plan 2 empty.
+    if (idx1st < 0 && idx2nd >= 0 && candidates.length === 0) {
+      idx1st = idx2nd;
+      idx2nd = -1;
+    } else {
+      if (idx1st < 0 && candidates.length > 0) idx1st = candidates[0];
+      if (idx2nd < 0 && candidates.length > 1) idx2nd = candidates[1];
+    }
+  }
+
+  if ([idxState,idxPBB,idxProj].some(i => i < 0))
+    throw new Error("Forecast: required columns missing (STATE/PBB/PROJECTION).");
+
+  const cleaned = [], dedup = new Set();
+  for (const r of dataRows) {
+    const state = normState(r[idxState]);
+    if (!isNorth(state)) continue;
+    let pbb = extractPBB(r[idxPBB]);
+    if (pbb == null) continue;
+    // Old → New PBB merge on the forecast too
+    if (ref && ref.oldNewMap && ref.oldNewMap.has(pbb)) pbb = ref.oldNewMap.get(pbb);
+    const k = `${state}||${pbb}`;
+    if (dedup.has(k)) continue;
+    dedup.add(k);
+    cleaned.push({
+      zone: idxZone>=0 ? (r[idxZone] || "NORTH") : "NORTH",
+      state, pbb,
+      article: idxArt>=0 ? r[idxArt] : "",
+      brand: idxBrand>=0 ? r[idxBrand] : "",
+      division: idxDiv>=0 ? r[idxDiv] : "",
+      unitCost: idxUC>=0 ? num(r[idxUC]) : 0,
+      packSize: idxPS>=0 ? num(r[idxPS]) : 0,
+      cp:       idxCP>=0 ? num(r[idxCP]) : 0,
+      projection: num(r[idxProj]),
+      v1st: idx1st>=0 ? num(r[idx1st]) : 0,
+      v2nd: idx2nd>=0 ? num(r[idx2nd]) : 0,
+      vTot: idxTot>=0 ? num(r[idxTot]) : 0
+    });
+  }
+
+  // Diagnostic so the user can see which forecast columns were used as Plan 1 / Plan 2
+  const lbl = (idx) => idx >= 0 ? `"${headers[idx]}" (col ${idx+1})` : "(not found)";
+  console.log(`[Forecast] DISPATCH PENDING band: cols ${dispGroupStart+1}..${dispGroupEnd+1} | Plan 1 ← ${lbl(idx1st)} | Plan 2 ← ${lbl(idx2nd)}`);
+
+  return { data: cleaned, monthLabel: monthShort(new Date()) };
+}
+
+/* ============================================================
+   STEP 6 — Aggregations (from CLEANED data only)
+   ============================================================ */
+function buildAggregations(palClean, invClean, dispClean) {
+  const K = (s, p) => `${s}||${p}`;
+  const aggPO = new Map(), aggInvoiced = new Map(), aggYestSale = new Map();
+  const aggParentSO = new Map(), aggInv = new Map(), aggDisp = new Map();
+
+  let maxInvoiceDate = null;
+  for (const r of palClean) {
+    const d = r["Invoice Date Parsed"];
+    if (d && (!maxInvoiceDate || d > maxInvoiceDate)) maxInvoiceDate = d;
+  }
+
+  for (const r of palClean) {
+    const k = K(r["Branch"], r["PBB Code"]);
+    const so = num(r["SO CLD"]);
+    const inv = num(r["Invoice CLD"]);
+    const status = String(r["SO Status"]||"").toUpperCase();
+
+    // PO = total quantity ORDERED (Open + Released) — represents total demand from customer.
+    // INVOICED = total quantity actually invoiced (will be ≤ PO).
+    // % PO RECEIVED = INVOICED / PROJECTION (or M/K) — drop = INVOICED - PO when partial.
+    aggPO.set(k, (aggPO.get(k)||0) + so);
+    aggInvoiced.set(k, (aggInvoiced.get(k)||0) + inv);
+
+    if (maxInvoiceDate && r["Invoice Date Parsed"] &&
+        r["Invoice Date Parsed"].getTime() === maxInvoiceDate.getTime()) {
+      aggYestSale.set(k, (aggYestSale.get(k)||0) + inv);
+    }
+
+    if (status === "OPEN") {
+      const parent = String(r["Parent Customer Name"]||"").trim().toUpperCase();
+      const match = PARENT_CUSTOMERS.find(pc => pc.toUpperCase() === parent);
+      if (match) {
+        if (!aggParentSO.has(k)) {
+          const o = {}; PARENT_CUSTOMERS.forEach(pc => o[pc] = 0);
+          aggParentSO.set(k, o);
+        }
+        aggParentSO.get(k)[match] += so;
+      }
+    }
+  }
+
+  for (const r of invClean) {
+    const k = K(r["Branch"], r["PBB Code"]);
+    aggInv.set(k, (aggInv.get(k)||0) + num(r["Inventory CLD"]));
+  }
+  for (const r of dispClean) {
+    const k = K(r["STATE"], r["PBB Code"]);
+    const st = String(r["FINAL STATUS"]||"").toUpperCase();
+    if (!DISPATCH_STATUSES.includes(st)) {
+      console.warn(`[Dispatch agg] SKIP key="${k}" status="${st}" — not in allowed statuses`);
+      continue;
+    }
+    if (!aggDisp.has(k)) {
+      const o = {}; DISPATCH_STATUSES.forEach(s => o[s] = 0);
+      aggDisp.set(k, o);
+    }
+    aggDisp.get(k)[st] += num(r["DISPATCH CLD"]);
+  }
+  if (dispClean.length > 0) {
+    console.log(`[Dispatch agg] Created ${aggDisp.size} aggregation key(s) from ${dispClean.length} clean dispatch row(s).`);
+    console.log(`[Dispatch agg] Keys:`, Array.from(aggDisp.entries()).map(([k,v]) => ({key: k, ...v})));
+  }
+  return { aggPO, aggInvoiced, aggParentSO, aggYestSale, aggInv, aggDisp, maxInvoiceDate,
+           _rawPalForMeta: palClean, _rawInvForMeta: invClean };
+}
+
+/* ============================================================
+   STEP 7 — Build clean workbooks (preserve ALL original columns + appended cleaning columns)
+   ============================================================ */
+function buildCleanWb(cleanRows, originalSheet, appended, sheetName, headerColor) {
+  // Read source headers from the original sheet (in original order)
+  const srcHeaders = [];
+  if (originalSheet && originalSheet["!ref"]) {
+    const range = XLSX.utils.decode_range(originalSheet["!ref"]);
+    for (let c = range.s.c; c <= range.e.c; c++) {
+      const addr = XLSX.utils.encode_cell({ r: range.s.r, c });
+      const v = originalSheet[addr] ? originalSheet[addr].v : null;
+      if (v != null && v !== "") srcHeaders.push(String(v));
+    }
+  }
+  // Append cleaning columns at the end if not already present
+  const seen = new Set(srcHeaders.map(h => h.toLowerCase()));
+  const finalHeaders = srcHeaders.slice();
+  appended.forEach(h => { if (!seen.has(h.toLowerCase())) finalHeaders.push(h); });
+
+  const data = [finalHeaders];
+  for (const r of cleanRows) {
+    data.push(finalHeaders.map(f => {
+      let v = r[f];
+      if (v == null) {
+        // Common header variants
+        if (f === "Quantity") v = r["Qty"] || r["Dispatch Qty"] || r["DISPATCH PCS"];
+        if (f === "RANGE") v = r["Range"];
+      }
+      if (v instanceof Date) return fmtDate(v);
+      return v == null ? "" : v;
+    }));
+  }
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  if (window.__XLSX_HAS_STYLE) {
+    for (let c = 0; c < finalHeaders.length; c++) {
+      const addr = XLSX.utils.encode_cell({ r: 0, c });
+      if (ws[addr]) ws[addr].s = {
+        font: { bold: true, sz: 10, color: { rgb: "FFFFFF" } },
+        fill: { fgColor: { rgb: headerColor }, patternType: "solid" },
+        alignment: { horizontal: "center", vertical: "center" }
+      };
+    }
+  }
+  ws["!cols"] = finalHeaders.map(f => ({ wch: Math.max(10, Math.min(30, String(f).length + 4)) }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  return wb;
+}
+
+function buildCleanPalWb(palClean, originalSheet) {
+  return buildCleanWb(palClean, originalSheet,
+    ["PBB Code","Reliance Tag","DMart Tag","SO CLD","Invoice CLD","Drop CLD"],
+    "CLEAN PAL DUMP", "2563EB");
+}
+function buildCleanInvWb(invClean, originalSheet) {
+  return buildCleanWb(invClean, originalSheet,
+    ["PBB Code","Inventory CLD"], "CLEAN INVENTORY", "10B981");
+}
+function buildCleanDispWb(dispClean, originalSheet) {
+  return buildCleanWb(dispClean, originalSheet,
+    ["PBB Code","DISPATCH CLD"], "CLEAN DISPATCH", "F59E0B");
+}
+
+/* Forecast cleaning — preserve every source column, apply Old→New PBB merge,
+   write the cleaned rows back into a downloadable workbook. */
+function cleanForecast(wb, ref) {
+  const sheetName = wb.SheetNames.find(n => /total.*open.*po.*stock/i.test(n));
+  if (!sheetName) return { rows: [], headerRows: [], pbbCol: -1 };
+  const ws = wb.Sheets[sheetName];
+  const all = sheetRowsArr(ws);
+  // Forecast layout: row 0 = decorative, row 1 = group headers, row 2 = column headers, rows 3+ = data
+  const headers = (all[2] || []).map(h => String(h || "").trim());
+  const pbbCol = (() => {
+    let i = headers.findIndex(h => h.toUpperCase() === "PBB CODE");
+    if (i < 0) i = headers.findIndex(h => /PBB/i.test(h));
+    return i;
+  })();
+  if (pbbCol < 0) return { rows: [], headerRows: all.slice(0, 3), pbbCol: -1 };
+
+  const cleaned = [];
+  for (const arr of all.slice(3)) {
+    if (!arr || arr.every(v => v == null || v === "")) continue;
+    const row = arr.slice();
+    let pbb = extractPBB(row[pbbCol]);
+    if (pbb != null) {
+      if (ref.oldNewMap.has(pbb)) pbb = ref.oldNewMap.get(pbb);
+      row[pbbCol] = pbb;
+    }
+    cleaned.push(row);
+  }
+  return { rows: cleaned, headerRows: all.slice(0, 3), pbbCol };
+}
+
+function buildCleanForecastWb(forecastClean) {
+  const data = [...forecastClean.headerRows, ...forecastClean.rows];
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  if (window.__XLSX_HAS_STYLE) {
+    // Style row index 2 (column headers) with same color as other Clean files
+    const headerRow = forecastClean.headerRows[2] || [];
+    for (let c = 0; c < headerRow.length; c++) {
+      const addr = XLSX.utils.encode_cell({ r: 2, c });
+      if (ws[addr] && ws[addr].v != null && ws[addr].v !== "") {
+        ws[addr].s = {
+          font: { bold: true, sz: 10, color: { rgb: "FFFFFF" } },
+          fill: { fgColor: { rgb: "8B5CF6" }, patternType: "solid" },
+          alignment: { horizontal: "center", vertical: "center" }
+        };
+      }
+    }
+  }
+  // Auto-width using header lengths
+  const colCount = Math.max(...data.map(r => r ? r.length : 0));
+  const cols = [];
+  for (let c = 0; c < colCount; c++) {
+    const h = (forecastClean.headerRows[2] || [])[c] || "";
+    cols.push({ wch: Math.max(10, Math.min(30, String(h).length + 4)) });
+  }
+  ws["!cols"] = cols;
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "CLEAN FORECAST");
+  return wb;
+}
+
+/* ============================================================
+   STEP 8 — Build MASTER workbook
+   Layout: data starts at column A, headers start at row 1
+   Row 1 = SUBTOTAL, Row 2 = group headers, Row 3 = column headers, Row 4+ = data
+   ============================================================ */
+
+/* Palette extracted from format file (theme+tint resolved to RGB) */
+const PALETTE = {
+  lightBlue:  "D9E2F3",  midBlue:    "B4C6E7",  veryLightBlue: "DEEBF6",
+  lightOrange:"FBE4D5",  lightYellow:"FEF2CC",  midYellow:  "FFE599",
+  pureYellow: "FFFF00",  lightGreen: "C5E0B3",  midGreen:   "A8D08D",
+  lightGray:  "E7E6E6",  red:        "FF0000",  white:      "FFFFFF",  black: "000000"
+};
+function fillStyle(rgb) { return { fgColor: { rgb }, patternType: "solid" }; }
+function borderAll(c = "000000") {
+  return {
+    top:{ style:"thin", color:{ rgb:c } }, bottom:{ style:"thin", color:{ rgb:c } },
+    left:{ style:"thin", color:{ rgb:c } }, right:{ style:"thin", color:{ rgb:c } }
+  };
+}
+
+/* Number formats — copied verbatim from MASTER_STOCK_ANALYSIS_FORMAT_CORE.xlsx */
+const NF = {
+  int:     '_ * #,##0_ ;_ * \\-#,##0_ ;_ * "-"??_ ;_ @_ ',
+  money:   '_(* #,##0.00_);_(* \\(#,##0.00\\);_(* "-"??_);_(@_)',
+  money0:  '_(* #,##0_);_(* \\(#,##0\\);_(* "-"??_);_(@_)',
+  percent: '0%'
+};
+
+function buildMaster(fc, agg, dispUnavailable) {
+  const monthLabel = fc.monthLabel;
+  const styled = window.__XLSX_HAS_STYLE;
+
+  // ---------- Build the row set: UNION of all data sources ----------
+  // The master sheet should include every PBB-state combination that has data in
+  // forecast OR PAL DUMP OR Inventory OR Dispatch — not just forecast. SKUs with
+  // sales/inventory but no forecast row are filled with projection=0 and metadata
+  // pulled from PAL DUMP (article name, brand, division, pack size, cost).
+  const fcByKey = new Map();
+  for (const d of fc.data) fcByKey.set(`${d.state}||${d.pbb}`, d);
+
+  // Collect aux metadata from PAL/INV per key (first non-empty value)
+  const auxMeta = new Map();
+  function captureAux(key, src) {
+    if (!auxMeta.has(key)) auxMeta.set(key, {});
+    const m = auxMeta.get(key);
+    const art = src["Item Description"] || src["Article Name"] || src["ARTICLE NAME"];
+    if (art && !m.article) m.article = art;
+    const ps = num(src["Pack Size"] || src["PACK SIZE"]);
+    if (ps > 0 && !m.packSize) m.packSize = ps;
+    const uc = num(src["Unit Cost"] || src["UNIT COST"] || src["Unit Price"]);
+    if (uc > 0 && !m.unitCost) m.unitCost = uc;
+    const cp = ps > 0 && uc > 0 ? ps * uc : 0;
+    if (cp > 0 && !m.cp) m.cp = cp;
+  }
+  for (const r of agg._rawPalForMeta || []) captureAux(`${r["Branch"]}||${r["PBB Code"]}`, r);
+  for (const r of agg._rawInvForMeta || []) captureAux(`${r["Branch"]}||${r["PBB Code"]}`, r);
+
+  // Union all keys
+  const allKeys = new Set(fc.data.map(d => `${d.state}||${d.pbb}`));
+  for (const k of agg.aggPO.keys())     allKeys.add(k);
+  for (const k of agg.aggInv.keys())    allKeys.add(k);
+  for (const k of agg.aggDisp.keys())   allKeys.add(k);
+
+  // Build the row list — forecast row if present, else synthesize from aux metadata
+  const rows = [];
+  for (const k of allKeys) {
+    const [state, pbbStr] = k.split("||");
+    const pbb = parseInt(pbbStr, 10);
+    if (!isFinite(pbb)) continue;
+    if (!NORTH_STATES.includes(state)) continue;
+    const fcd = fcByKey.get(k);
+    if (fcd) {
+      rows.push(fcd);
+    } else {
+      const m = auxMeta.get(k) || {};
+      rows.push({
+        zone: "NORTH", state, pbb,
+        article: m.article || "",
+        brand: "", division: "",
+        unitCost: m.unitCost || 0,
+        packSize: m.packSize || 0,
+        cp: m.cp || 0,
+        projection: 0, v1st: 0, v2nd: 0, vTot: 0
+      });
+    }
+  }
+
+  // Sort: state order then PBB
+  const stateOrder = NORTH_STATES;
+  rows.sort((a, b) => {
+    const sa = stateOrder.indexOf(a.state), sb = stateOrder.indexOf(b.state);
+    if (sa !== sb) return sa - sb;
+    return a.pbb - b.pbb;
+  });
+
+  // Replace fc.data with the merged set
+  fc.data = rows;
+
+  const ws = {};
+  const merges = [];
+  const NROWS = fc.data.length;
+  const FIRST_DATA_ROW = 4;
+  const LAST_DATA_ROW  = FIRST_DATA_ROW + NROWS - 1;
+  const C = (col, row) => XLSX.utils.encode_cell({ r: row - 1, c: col - 1 });
+  const set = (col, row, cell) => { ws[C(col, row)] = cell; };
+
+  /* ---------- ROW 1 — SUBTOTAL band ----------
+     ONLY O1 (% OF PO RECEIVED) is in percent format.
+     Everything else is plain numbers with int/money formatting matching the template. */
+  const subRange = (col) => `${col}${FIRST_DATA_ROW}:${col}${LAST_DATA_ROW}`;
+  const intCols = ["K","M","N","P",
+                   ...SO_UPLOADED_COLS,"AB",
+                   ...SO_NOT_UPLOADED_COLS,"AO",
+                   "AQ","AS",...DISPATCH_COLS,"AZ","BB","BC","BE","BG","BI","BJ","BK","BL","BM"];
+  const moneyCols = ["L","AC","AP","AR","BA","BD","BF","BH","BN"];
+  const subBase = styled ? {
+    font: { bold: true, color: { rgb: PALETTE.red }, sz: 9 },
+    alignment: { horizontal: "center" }, border: borderAll()
+  } : undefined;
+  const subInt   = styled ? { ...subBase, numFmt: NF.int }     : undefined;
+  const subMoney = styled ? { ...subBase, numFmt: NF.money }   : undefined;
+  const subPct   = styled ? { ...subBase, numFmt: NF.percent } : undefined;
+  intCols.forEach(c   => set(COLS[c], 1, { t: "n", f: `SUBTOTAL(9,${subRange(c)})`, z: NF.int,   s: subInt   }));
+  moneyCols.forEach(c => set(COLS[c], 1, { t: "n", f: `SUBTOTAL(9,${subRange(c)})`, z: NF.money, s: subMoney }));
+  set(COLS.O, 1, { t: "n", f: `IFERROR($M1/$K1,0)`, z: NF.percent, s: subPct });
+
+  /* ---------- ROW 2 — Group headers with merges ---------- */
+  const groupStyle = (rgb, white = false) => styled ? {
+    font: { bold: true, sz: 10, color: { rgb: white ? PALETTE.white : PALETTE.black } },
+    fill: fillStyle(rgb),
+    alignment: { horizontal: "center", vertical: "center", wrapText: true },
+    border: borderAll()
+  } : undefined;
+  function setGroup(startCol, endCol, label, rgb, white = false) {
+    const s = groupStyle(rgb, white);
+    set(COLS[startCol], 2, { t: "s", v: label, s });
+    merges.push({ s: { r: 1, c: COLS[startCol] - 1 }, e: { r: 1, c: COLS[endCol] - 1 } });
+    // stamp blank cells so the entire merged band shows the fill
+    for (let c = COLS[startCol] + 1; c <= COLS[endCol]; c++) {
+      const addr = XLSX.utils.encode_cell({ r: 1, c: c - 1 });
+      if (!ws[addr]) ws[addr] = { t: "s", v: "", s };
+    }
+  }
+  setGroup("M",  "O",  "TOTAL PO & INVOICED", PALETTE.lightGreen);
+  setGroup("Q",  "AC", "SO UPLOADED",         PALETTE.lightBlue);
+  setGroup("AD", "AP", "SO NOT UPLOADED",     PALETTE.lightOrange);
+  setGroup("AZ", "BA", "TOTAL INVENTORY",     PALETTE.midYellow);
+  setGroup("BC", "BD", "WILL BE DROP",        PALETTE.red, true);
+  setGroup("BE", "BF", "TILL DATE DROP",      PALETTE.lightOrange);
+  setGroup("BG", "BH", "TOTAL MONTH DROP",    PALETTE.lightOrange);
+  setGroup("BK", "BN", "DISPATCH PENDING",    PALETTE.pureYellow);
+
+  /* ---------- ROW 3 — Column headers ---------- */
+  const hdrStyle = (rgb, white = false) => styled ? {
+    font: { bold: true, sz: 9, color: { rgb: white ? PALETTE.white : PALETTE.black } },
+    fill: fillStyle(rgb),
+    alignment: { horizontal: "center", vertical: "center", wrapText: true },
+    border: borderAll()
+  } : undefined;
+
+  const headers = {
+    A: ["ZONE", PALETTE.lightBlue], B: ["STATE", PALETTE.lightBlue],
+    C: ["PBB CODE", PALETTE.lightBlue], D: ["UNIQUE", PALETTE.lightBlue],
+    E: ["ARTICLE NAME", PALETTE.lightBlue], F: ["BRAND", PALETTE.lightBlue],
+    G: ["DIVISION", PALETTE.lightBlue], H: ["UNIT COST", PALETTE.lightBlue],
+    I: ["PACK SIZE", PALETTE.lightBlue], J: ["CP", PALETTE.lightBlue],
+    K: [`PROJECTION - ${monthLabel}`, PALETTE.lightBlue],
+    L: ["PROJ VALUE", PALETTE.lightOrange],
+    M: ["PO", PALETTE.lightGreen], N: ["INVOICED", PALETTE.lightGreen],
+    O: ["% OF PO RECEIVED", PALETTE.lightGreen],
+    P: ["YESTERDAY SALE", PALETTE.pureYellow],
+    Q:  ["ABRL", PALETTE.lightBlue],     R:  ["APOLLO", PALETTE.lightBlue],
+    S:  ["D-MART", PALETTE.lightBlue],   T:  ["MAX", PALETTE.lightBlue],
+    U:  ["METRO C&C", PALETTE.lightBlue],V:  ["RIL VF", PALETTE.lightBlue],
+    W:  ["SPENCERS", PALETTE.lightBlue], X:  ["STANDALONE", PALETTE.lightBlue],
+    Y:  ["TRENT", PALETTE.lightBlue],    Z:  ["VMM", PALETTE.lightBlue],
+    AA: ["LOTS", PALETTE.lightBlue],
+    AB: ["UPLOADED OPEN TOTAL", PALETTE.lightBlue],
+    AC: ["VAL", PALETTE.lightBlue],
+    AD: ["ABRL", PALETTE.lightOrange],   AE: ["APOLLO", PALETTE.lightOrange],
+    AF: ["D-MART", PALETTE.lightOrange], AG: ["MAX", PALETTE.lightOrange],
+    AH: ["METRO C&C", PALETTE.lightOrange], AI: ["RIL VF", PALETTE.lightOrange],
+    AJ: ["SPENCERS", PALETTE.lightOrange], AK: ["STANDALONE", PALETTE.lightOrange],
+    AL: ["TRENT", PALETTE.lightOrange],  AM: ["VMM", PALETTE.lightOrange],
+    AN: ["LOTS", PALETTE.lightOrange],
+    AO: ["NOT-UPLOADED OPEN TOTAL", PALETTE.lightOrange],
+    AP: ["VAL", PALETTE.lightOrange],
+    AQ: ["TOTAL OPEN PO", PALETTE.veryLightBlue], AR: ["VAL", PALETTE.veryLightBlue],
+    AS: ["INVENTORY", PALETTE.pureYellow],
+    AT: ["TRANSFER", PALETTE.lightBlue], AU: ["INVOICE IN PROCESSING", PALETTE.lightBlue],
+    AV: ["GRN PENDING", PALETTE.lightBlue], AW: ["UNLOADING", PALETTE.lightBlue],
+    AX: ["UNLOADING PENDING", PALETTE.lightBlue], AY: ["IN TRANSIT", PALETTE.lightBlue],
+    AZ: ["TOTAL CLD", PALETTE.midYellow], BA: ["VALUE", PALETTE.midYellow],
+    BB: ["NET STOCK AFTER OPEN PO", PALETTE.midBlue],
+    BC: ["DROP CLD", PALETTE.red], BD: ["DROP VALUE", PALETTE.red],
+    BE: ["DROP CLD", PALETTE.lightOrange], BF: ["DROP VALUE", PALETTE.lightOrange],
+    BG: ["TOTAL DROP", PALETTE.lightOrange], BH: ["DROP VALUE", PALETTE.lightOrange],
+    BI: ["1 DAY INVENTORY", PALETTE.lightGray],
+    BJ: ["INVENTORY IN DAYS (CURRENT)", PALETTE.lightGray],
+    BK: [`${monthLabel} PLAN 1`, PALETTE.midGreen],
+    BL: [`${monthLabel} PLAN 2`, PALETTE.midGreen],
+    BM: [`${monthLabel} PLAN TOTAL`, PALETTE.midGreen],
+    BN: ["IN VALUE", PALETTE.midGreen],
+    BO: ["ADDITIONAL REQ.", PALETTE.lightGray]
+  };
+  Object.entries(headers).forEach(([col, [val, rgb]]) => {
+    const white = (rgb === PALETTE.red);
+    set(COLS[col], 3, { t: "s", v: val, s: hdrStyle(rgb, white) });
+  });
+
+  /* ---------- DATA ROWS ----------
+     Formats applied per cell, exactly matching the template.
+     Value formulas use $J (CP) — never $H (Unit Cost).
+     Absolute-column refs ($) follow the template's pattern. */
+  const KK = (s, p) => `${s}||${p}`;
+  const cBase  = styled ? { font: { sz: 9 }, border: borderAll("D0D0D0"), alignment: { horizontal: "center" } } : undefined;
+  const cLeft  = styled ? { font: { sz: 9 }, border: borderAll("D0D0D0"), alignment: { horizontal: "left" } } : undefined;
+  const cInt   = styled ? { ...cBase, numFmt: NF.int }     : undefined;
+  const cMoney = styled ? { ...cBase, numFmt: NF.money }   : undefined;
+  const cMoney0= styled ? { ...cBase, numFmt: NF.money0 }  : undefined;
+  const cPct   = styled ? { ...cBase, numFmt: NF.percent } : undefined;
+
+  for (let i = 0; i < fc.data.length; i++) {
+    const row = FIRST_DATA_ROW + i;
+    const d = fc.data[i];
+    const key = KK(d.state, d.pbb);
+    const parentObj = agg.aggParentSO.get(key) || {};
+    const dispObj   = agg.aggDisp.get(key) || {};
+
+    set(COLS.A, row, { t: "s", v: d.zone, s: cBase });
+    set(COLS.B, row, { t: "s", v: d.state, s: cBase });
+    set(COLS.C, row, { t: "n", v: d.pbb, s: cBase });
+    set(COLS.D, row, { t: "s", f: `B${row}&C${row}`, s: cBase });
+    set(COLS.E, row, { t: "s", v: d.article, s: cLeft });
+    set(COLS.F, row, { t: "s", v: d.brand, s: cBase });
+    set(COLS.G, row, { t: "s", v: d.division, s: cBase });
+    set(COLS.H, row, { t: "n", v: d.unitCost, z: NF.int, s: cInt });
+    set(COLS.I, row, { t: "n", v: d.packSize, z: NF.int, s: cInt });
+    set(COLS.J, row, { t: "n", v: d.cp, z: NF.int, s: cInt });
+    set(COLS.K, row, { t: "n", v: d.projection, z: NF.int, s: cInt });
+
+    // L: PROJ VALUE = K * $J / 1e7
+    set(COLS.L, row, { t: "n", f: `K${row}*$J${row}/10000000`, z: NF.money, s: cMoney });
+
+    set(COLS.M, row, { t: "n", v: agg.aggPO.get(key) || 0, z: NF.int, s: cInt });
+    set(COLS.N, row, { t: "n", v: agg.aggInvoiced.get(key) || 0, z: NF.int, s: cInt });
+    set(COLS.O, row, { t: "n", f: `IFERROR($M${row}/$K${row},0)`, z: NF.percent, s: cPct });
+    set(COLS.P, row, { t: "n", v: agg.aggYestSale.get(key) || 0, z: NF.int, s: cInt });
+
+    // Q..AA: SO UPLOADED (11 parents incl. LOTS)
+    PARENT_CUSTOMERS.forEach((pc, idx) => {
+      set(COLS[SO_UPLOADED_COLS[idx]], row, { t: "n", v: parentObj[pc] || 0, z: NF.int, s: cInt });
+    });
+    set(COLS.AB, row, { t: "n", f: `SUM(Q${row}:AA${row})`, z: NF.int, s: cInt });
+    set(COLS.AC, row, { t: "n", f: `AB${row}*$J${row}/10000000`, z: NF.money, s: cMoney });
+
+    // AD..AN: SO NOT UPLOADED — blank
+    SO_NOT_UPLOADED_COLS.forEach(c => set(COLS[c], row, { t: "z", v: null, z: NF.money, s: cMoney }));
+    set(COLS.AO, row, { t: "n", f: `SUM(AD${row}:AN${row})`, z: NF.int, s: cInt });
+    set(COLS.AP, row, { t: "n", f: `AO${row}*$J${row}/10000000`, z: NF.money, s: cMoney });
+
+    set(COLS.AQ, row, { t: "n", f: `AB${row}+AO${row}`, z: NF.int, s: cInt });
+    set(COLS.AR, row, { t: "n", f: `AQ${row}*$J${row}/10000000`, z: NF.money, s: cMoney });
+
+    set(COLS.AS, row, { t: "n", v: agg.aggInv.get(key) || 0, z: NF.int, s: cInt });
+
+    DISPATCH_STATUSES.forEach((s, idx) => {
+      const val = dispUnavailable ? 0 : (dispObj[s] || 0);
+      set(COLS[DISPATCH_COLS[idx]], row, { t: "n", v: val, z: NF.int, s: cInt });
+    });
+
+    // AZ: TOTAL CLD = SUM(AS:AY) - P
+    set(COLS.AZ, row, { t: "n", f: `SUM(AS${row}:AY${row})-P${row}`, z: NF.int, s: cInt });
+    // BA: VALUE = AZ * $J / 1e7
+    set(COLS.BA, row, { t: "n", f: `AZ${row}*$J${row}/10000000`, z: NF.money, s: cMoney });
+    // BB: NET STOCK AFTER OPEN PO = AZ - AQ
+    set(COLS.BB, row, { t: "n", f: `AZ${row}-AQ${row}`, z: NF.int, s: cInt });
+
+    // BC: WILL BE DROP CLD = IF(BB<0, BB, 0)
+    set(COLS.BC, row, { t: "n", f: `IF(BB${row}<0,BB${row},0)`, z: NF.int, s: cInt });
+    // BD: WILL BE DROP VALUE = BC * $J / 1e7
+    set(COLS.BD, row, { t: "n", f: `BC${row}*$J${row}/10000000`, z: NF.money, s: cMoney });
+    // BE: TILL DATE DROP CLD = N - M
+    set(COLS.BE, row, { t: "n", f: `N${row}-M${row}`, z: NF.int, s: cInt });
+    // BF: TILL DATE DROP VALUE = BE * $J / 1e7
+    set(COLS.BF, row, { t: "n", f: `BE${row}*$J${row}/10000000`, z: NF.money, s: cMoney });
+    // BG: TOTAL MONTH DROP = BC + BE
+    set(COLS.BG, row, { t: "n", f: `BC${row}+BE${row}`, z: NF.money0, s: cMoney0 });
+    // BH: TOTAL MONTH DROP VALUE = BG * $J / 1e7
+    set(COLS.BH, row, { t: "n", f: `BG${row}*$J${row}/10000000`, z: NF.money, s: cMoney });
+
+    // BI: 1 DAY INVENTORY = K / 30 (template parenthesis style)
+    set(COLS.BI, row, { t: "n", f: `(K${row}/30*1)`, z: NF.int, s: cInt });
+    // BJ: INVENTORY IN DAYS (CURRENT) = $BB / $BI
+    set(COLS.BJ, row, { t: "n", f: `IFERROR($BB${row}/$BI${row},0)`, z: NF.int, s: cInt });
+
+    // BK/BL: raw Plan 1 and Plan 2 from the forecast
+    // BM: PLAN TOTAL = Plan 1 + Plan 2 (computed)
+    set(COLS.BK, row, { t: "n", v: d.v1st, z: NF.int, s: cInt });
+    set(COLS.BL, row, { t: "n", v: d.v2nd, z: NF.int, s: cInt });
+    set(COLS.BM, row, { t: "n", f: `BK${row}+BL${row}`, z: NF.int, s: cInt });
+    // BN: IN VALUE = PLAN TOTAL * $J / 1e7
+    set(COLS.BN, row, { t: "n", f: `BM${row}*$J${row}/10000000`, z: NF.money, s: cMoney });
+    set(COLS.BO, row, { t: "z", v: null, s: cBase });
+  }
+
+  /* Worksheet metadata */
+  ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: LAST_DATA_ROW - 1, c: COLS.BO - 1 } });
+  ws["!merges"] = merges;
+
+  /* Column widths */
+  const widthsByCol = {
+    A: 8, B: 10, C: 11, D: 17, E: 36, F: 12, G: 10, H: 10, I: 9, J: 10,
+    K: 14, L: 11, M: 9, N: 9, O: 12, P: 11,
+    AA: 8, AB: 18, AC: 8,
+    AN: 8, AO: 22, AP: 8,
+    AQ: 14, AR: 8,
+    AS: 11, AZ: 11, BA: 11, BB: 18,
+    BC: 11, BD: 11, BE: 11, BF: 11, BG: 11, BH: 11,
+    BI: 12, BJ: 22, BK: 12, BL: 12, BM: 14, BN: 10, BO: 13
+  };
+  const colsArr = [];
+  for (let i = 1; i <= COLS.BO; i++) {
+    const colLetter = LETTER[i];
+    colsArr.push({ wch: widthsByCol[colLetter] || 10 });
+  }
+  ws["!cols"] = colsArr;
+
+  /* Frozen top 3 rows */
+  ws["!freeze"] = { xSplit: "0", ySplit: "3", topLeftCell: "A4" };
+
+  const wbOut = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wbOut, ws, "MASTER");
+  return wbOut;
+}
+
+/* ============================================================
+   ORCHESTRATOR
+   ============================================================ */
+async function run() {
+  setProgress(8);
+
+  // Parse reference
+  const refWb = await readWorkbook(files.master);
+  const ref = parseMaster(refWb);
+
+  // PAL DUMP — clean + capture original sheet for the clean download
+  setProgress(22);
+  const palWb = await readWorkbook(files.pal);
+  const palSheet = palWb.Sheets[palWb.SheetNames.find(n => /main.*data/i.test(n)) || palWb.SheetNames[0]];
+  const palClean = cleanPalDump(palWb, ref);
+
+  // Inventory
+  setProgress(38);
+  const invWb = await readWorkbook(files.inv);
+  const invSheet = invWb.Sheets["PAL"] || invWb.Sheets[invWb.SheetNames[0]];
+  const invClean = cleanInventory(invWb, ref);
+
+  // Dispatch (optional)
+  let dispClean = [];
+  let dispSheet = null;
+  if (!dispSkipped) {
+    setProgress(52);
+    const dispWb = await readWorkbook(files.disp);
+    dispSheet = dispWb.Sheets[dispWb.SheetNames.find(n => /main.*data/i.test(n)) || dispWb.SheetNames[0]];
+    dispClean = cleanDispatch(dispWb, ref);
+  }
+
+  // Forecast (Old→New PBB merge applied inside readForecast for aggregation,
+  // and inside cleanForecast for the downloadable clean file).
+  setProgress(66);
+  const fcWb = await readWorkbook(files.fc);
+  const fc = readForecast(fcWb, ref);
+  const fcClean = cleanForecast(fcWb, ref);
+
+  // Aggregate from CLEANED data only
+  setProgress(78);
+  const agg = buildAggregations(palClean, invClean, dispClean);
+
+  // Build output workbooks
+  setProgress(88);
+  const wbMaster    = buildMaster(fc, agg, dispSkipped);
+  const wbCleanPal  = buildCleanPalWb(palClean, palSheet);
+  const wbCleanInv  = buildCleanInvWb(invClean, invSheet);
+  const wbCleanDisp = dispSkipped ? null : buildCleanDispWb(dispClean, dispSheet);
+  const wbCleanFc   = buildCleanForecastWb(fcClean);
+
+  const today = new Date();
+  const stamp = `${String(today.getDate()).padStart(2,"0")}${String(today.getMonth()+1).padStart(2,"0")}${today.getFullYear()}`;
+  const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+  const binM = XLSX.write(wbMaster,   { bookType: "xlsx", type: "array", cellStyles: true });
+  const binP = XLSX.write(wbCleanPal, { bookType: "xlsx", type: "array", cellStyles: true });
+  const binI = XLSX.write(wbCleanInv, { bookType: "xlsx", type: "array", cellStyles: true });
+  const binF = XLSX.write(wbCleanFc,  { bookType: "xlsx", type: "array", cellStyles: true });
+
+  dlMaster.href = URL.createObjectURL(new Blob([binM], { type: mime }));
+  dlMaster.download = `MT_STOCK_ANALYSIS_${stamp}.xlsx`;
+  dlMaster.style.display = "inline-flex";
+
+  dlPal.href = URL.createObjectURL(new Blob([binP], { type: mime }));
+  dlPal.download = `CLEAN_PAL_DUMP_${stamp}.xlsx`;
+  dlPal.style.display = "inline-flex";
+
+  dlInv.href = URL.createObjectURL(new Blob([binI], { type: mime }));
+  dlInv.download = `CLEAN_PAL_IB_${stamp}.xlsx`;
+  dlInv.style.display = "inline-flex";
+
+  if (wbCleanDisp) {
+    const binD = XLSX.write(wbCleanDisp, { bookType: "xlsx", type: "array", cellStyles: true });
+    dlDisp.href = URL.createObjectURL(new Blob([binD], { type: mime }));
+    dlDisp.download = `CLEAN_DISPATCH_${stamp}.xlsx`;
+    dlDisp.style.display = "inline-flex";
+  }
+
+  dlFc.href = URL.createObjectURL(new Blob([binF], { type: mime }));
+  dlFc.download = `CLEAN_FORECAST_${stamp}.xlsx`;
+  dlFc.style.display = "inline-flex";
+
+  setProgress(100);
+
+  // Surface dispatch diagnostic so the user can verify dispatch was processed
+  if (!dispSkipped && window.__DISPATCH_DIAG) {
+    const dispKept = dispClean.length;
+    const dispAggKeys = agg.aggDisp.size;
+    const msg = `Dispatch processed successfully.\n\n` +
+      `• Dispatch rows kept (non-UNLOADED): ${dispKept}\n` +
+      `• Aggregation keys created: ${dispAggKeys}\n\n` +
+      `Diagnostic: ${window.__DISPATCH_DIAG}\n\n` +
+      `If dispatch values are missing in the master, paste this entire message back.`;
+    // Only show if there's actually a problem worth flagging (no rows kept or no agg keys)
+    if (dispKept === 0 || dispAggKeys === 0) {
+      alert("⚠ Dispatch yielded no data:\n\n" + msg);
+    } else {
+      console.log("[Run complete] " + msg);
+    }
+  }
+}
+</script>
+</body>
+</html>
